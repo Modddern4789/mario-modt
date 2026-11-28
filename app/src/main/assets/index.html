@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Mario Mod</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #111; color: #fff; font-family: sans-serif;
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    #layout {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+    }
+    #screen-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100%;
+    }
+    canvas {
+      height: 82vh; max-width: 55vw; aspect-ratio: 256 / 240;
+      background: #000; image-rendering: pixelated;
+      border: 2px solid #333; border-radius: 6px;
+    }
+    .top-bar {
+      display: flex; gap: 14px; margin-top: 6px;
+    }
+    .pill-btn {
+      padding: 6px 16px; border-radius: 20px; border: 1px solid #555;
+      background: #2a2a2a; color: #eee; font-size: 13px; font-weight: bold;
+    }
+    .pill-btn.active { background: #555; }
+    .dpad {
+      display: grid; grid-template-columns: 56px 56px 56px; grid-template-rows: 56px 56px 56px;
+      gap: 4px;
+    }
+    .btn {
+      background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28);
+      border-radius: 12px; color: #fff; font-weight: bold; font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn.active { background: rgba(255,255,255,0.38); }
+    .ab-wrap {
+      display: flex; gap: 16px; align-items: center;
+    }
+    .round-btn {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(220, 45, 45, 0.78); border: 2px solid rgba(255,255,255,0.4);
+      color: #fff; font-size: 22px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .round-btn.active { background: rgba(255, 80, 80, 0.95); transform: scale(0.95); }
+    #overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 10; text-align: center; padding: 20px;
+    }
+    #start-game {
+      margin-top: 16px; padding: 14px 32px; font-size: 20px; font-weight: bold;
+      background: #e52521; color: #fff; border: none; border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <h2>Super Mario Bros. (Modlu)</h2>
+    <p>Sonsuz Can &bull; Hasarsızlık &bull; Havada Sonsuz Zıplama</p>
+    <button id="start-game">OYNA</button>
+  </div>
+
+  <div id="layout">
+    <div class="dpad">
+      <div></div>
+      <div class="btn" data-key="UP">&#9650;</div>
+      <div></div>
+      <div class="btn" data-key="LEFT">&#9664;</div>
+      <div></div>
+      <div class="btn" data-key="RIGHT">&#9654;</div>
+      <div></div>
+      <div class="btn" data-key="DOWN">&#9660;</div>
+      <div></div>
+    </div>
+
+    <div id="screen-wrap">
+      <canvas id="nes-canvas" width="256" height="240"></canvas>
+      <div class="top-bar">
+        <div class="pill-btn" data-key="SELECT">SELECT</div>
+        <div class="pill-btn" data-key="START">START</div>
+      </div>
+    </div>
+
+    <div class="ab-wrap">
+      <div class="round-btn" data-key="B">B</div>
+      <div class="round-btn" data-key="A">A</div>
+    </div>
+  </div>
+
+  <script src="jsnes.min.js"></script>
+  <script src="rom.js"></script>
+  <script>
+    const canvas = document.getElementById("nes-canvas");
+    const ctx = canvas.getContext("2d");
+    const imageData = ctx.createImageData(256, 240);
+    const buf = new ArrayBuffer(imageData.data.length);
+    const buf8 = new Uint8ClampedArray(buf);
+    const buf32 = new Uint32Array(buf);
+
+    let audioCtx = null;
+    const AUDIO_BUFFERING = 512;
+    const SAMPLE_COUNT = 4 * 1024;
+    const SAMPLE_MASK = SAMPLE_COUNT - 1;
+    const audioSamplesL = new Float32Array(SAMPLE_COUNT);
+    const audioSamplesR = new Float32Array(SAMPLE_COUNT);
+    let audioWriteCursor = 0;
+    let audioReadCursor = 0;
+
+    const nes = new jsnes.NES({
+      onFrame: function(framebuffer_24) {
+        for (let i = 0; i < 256 * 240; i++) {
+          buf32[i] = 0xFF000000 | framebuffer_24[i];
+        }
+        imageData.data.set(buf8);
+        ctx.putImageData(imageData, 0, 0);
+      },
+      onAudioSample: function(left, right) {
+        audioSamplesL[audioWriteCursor] = left;
+        audioSamplesR[audioWriteCursor] = right;
+        audioWriteCursor = (audioWriteCursor + 1) & SAMPLE_MASK;
+      }
+    });
+
+    function initAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const scriptNode = audioCtx.createScriptProcessor(AUDIO_BUFFERING, 0, 2);
+      scriptNode.onaudioprocess = function(e) {
+        const dstL = e.outputBuffer.getChannelData(0);
+        const dstR = e.outputBuffer.getChannelData(1);
+        for (let i = 0; i < AUDIO_BUFFERING; i++) {
+          if (audioReadCursor === audioWriteCursor) {
+            dstL[i] = 0;
+            dstR[i] = 0;
+          } else {
+            dstL[i] = audioSamplesL[audioReadCursor];
+            dstR[i] = audioSamplesR[audioReadCursor];
+            audioReadCursor = (audioReadCursor + 1) & SAMPLE_MASK;
+          }
+        }
+      };
+      scriptNode.connect(audioCtx.destination);
+    }
+
+    function decodeBase64ToBinaryString(b64) {
+      return atob(b64);
+    }
+
+    const KEY_MAP = {
+      A: jsnes.Controller.BUTTON_A,
+      B: jsnes.Controller.BUTTON_B,
+      SELECT: jsnes.Controller.BUTTON_SELECT,
+      START: jsnes.Controller.BUTTON_START,
+      UP: jsnes.Controller.BUTTON_UP,
+      DOWN: jsnes.Controller.BUTTON_DOWN,
+      LEFT: jsnes.Controller.BUTTON_LEFT,
+      RIGHT: jsnes.Controller.BUTTON_RIGHT
+    };
+
+    document.querySelectorAll("[data-key]").forEach(el => {
+      const btn = KEY_MAP[el.dataset.key];
+      const press = (e) => {
+        e.preventDefault();
+        el.classList.add("active");
+        nes.buttonDown(1, btn);
+      };
+      const release = (e) => {
+        e.preventDefault();
+        el.classList.remove("active");
+        nes.buttonUp(1, btn);
+      };
+      el.addEventListener("touchstart", press, { passive: false });
+      el.addEventListener("touchend", release, { passive: false });
+      el.addEventListener("touchcancel", release, { passive: false });
+      el.addEventListener("mousedown", press);
+      el.addEventListener("mouseup", release);
+      el.addEventListener("mouseleave", release);
+    });
+
+    document.getElementById("start-game").addEventListener("click", () => {
+      document.getElementById("overlay").style.display = "none";
+      initAudio();
+      nes.loadROM(decodeBase64ToBinaryString(window.ROM_BASE64));
+      setInterval(() => nes.frame(), 1000 / 60);
+    });
+  </script>
+</body>
+</html>
