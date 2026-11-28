@@ -3,75 +3,112 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Super Mario Mod</title>
+  <title>Super Mario Bros. (Modlu)</title>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #111; color: #fff; font-family: sans-serif;
-      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      background: #121218; color: #fff; font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-    #layout {
-      width: 100vw; height: 100vh;
+    #app {
+      width: 100%; height: 100%; max-width: 1020px;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 18px;
+      padding: 12px 16px; gap: 10px;
     }
     #screen-wrap {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100%;
+      flex: 1; min-width: 0; height: 100%;
     }
     canvas {
-      height: 82vh; max-width: 55vw; aspect-ratio: 256 / 240;
+      width: 100%; max-width: 540px; max-height: 76vh; aspect-ratio: 256 / 240;
       background: #000; image-rendering: pixelated;
-      border: 2px solid #333; border-radius: 6px;
+      border: 2px solid #2e2e3d; border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
     }
     .top-bar {
-      display: flex; gap: 14px; margin-top: 6px;
+      display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; justify-content: center;
     }
     .pill-btn {
-      padding: 6px 16px; border-radius: 20px; border: 1px solid #555;
-      background: #2a2a2a; color: #eee; font-size: 13px; font-weight: bold;
+      padding: 7px 13px; border-radius: 999px; border: 1px solid #3c3c4f;
+      background: #232330; color: #eee; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .pill-btn.active { background: #555; }
+    .pill-btn.active { background: #4a4a64; }
     .dpad {
-      display: grid; grid-template-columns: 56px 56px 56px; grid-template-rows: 56px 56px 56px;
-      gap: 4px;
+      display: grid; grid-template-columns: 52px 52px 52px; grid-template-rows: 52px 52px 52px;
+      gap: 4px; flex-shrink: 0;
     }
     .btn {
-      background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.24);
       border-radius: 12px; color: #fff; font-weight: bold; font-size: 18px;
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-    .btn.active { background: rgba(255,255,255,0.38); }
+    .btn.active { background: rgba(255,255,255,0.35); }
+    .right-controls {
+      display: flex; flex-direction: column; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .super-jump-btn {
+      width: 144px; height: 54px; border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      border: 2px solid rgba(255,255,255,0.65);
+      color: #fff; font-size: 15px; font-weight: 900; letter-spacing: 0.4px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+    }
+    .super-jump-btn.active { transform: scale(0.94); filter: brightness(1.15); }
     .ab-wrap {
-      display: flex; gap: 16px; align-items: center;
+      display: flex; gap: 12px; align-items: center;
     }
     .round-btn {
-      width: 72px; height: 72px; border-radius: 50%;
-      background: rgba(220, 45, 45, 0.78); border: 2px solid rgba(255,255,255,0.4);
-      color: #fff; font-size: 22px; font-weight: bold;
+      width: 64px; height: 64px; border-radius: 50%;
+      background: rgba(229, 37, 33, 0.85); border: 2px solid rgba(255,255,255,0.35);
+      color: #fff; font-size: 20px; font-weight: 800; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
-    .round-btn.active { background: rgba(255, 80, 80, 0.95); transform: scale(0.95); }
+    .round-btn.active { background: #ff4742; transform: scale(0.94); }
     #overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      position: fixed; inset: 0; background: rgba(12,12,18,0.92);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 10; text-align: center; padding: 20px;
+      z-index: 20; text-align: center; padding: 24px;
     }
-    #start-game {
-      margin-top: 16px; padding: 14px 32px; font-size: 20px; font-weight: bold;
-      background: #e52521; color: #fff; border: none; border-radius: 10px;
+    #overlay h1 { margin: 0 0 8px; font-size: 24px; }
+    #overlay p { margin: 0 0 18px; color: #b9b9cc; font-size: 14px; max-width: 380px; line-height: 1.5; }
+    .menu-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 280px; }
+    .primary-btn {
+      padding: 14px 24px; font-size: 17px; font-weight: 800;
+      background: #e52521; color: #fff; border: none; border-radius: 12px; cursor: pointer;
+    }
+    .secondary-btn {
+      padding: 11px 20px; font-size: 14px; font-weight: 700;
+      background: #262636; color: #ddd; border: 1px solid #3f3f55; border-radius: 12px; cursor: pointer;
+    }
+    #error-msg { color: #ff7a7a; font-size: 13px; margin-top: 12px; display: none; }
+    @media (max-width: 700px) and (orientation: portrait) {
+      #app {
+        flex-wrap: wrap; justify-content: space-between; align-content: space-between;
+        padding: 10px 12px 16px;
+      }
+      #screen-wrap { order: 1; width: 100%; flex: none; height: auto; }
+      canvas { max-height: 44vh; }
+      .dpad { order: 2; grid-template-columns: 46px 46px 46px; grid-template-rows: 46px 46px 46px; }
+      .right-controls { order: 3; }
+      .super-jump-btn { width: 132px; height: 48px; font-size: 14px; }
+      .round-btn { width: 56px; height: 56px; font-size: 18px; }
     }
   </style>
 </head>
 <body>
   <div id="overlay">
-    <h2>Super Mario Bros. (Modlu)</h2>
-    <p>Sonsuz Can &bull; Hasarsızlık &bull; Havada Sonsuz Zıplama</p>
-    <button id="start-game">OYNA</button>
+    <h1>Super Mario Bros. (Modlu)</h1>
+    <p>Sonsuz Can &bull; Düşünce Kaldığın Yerden Devam &bull; Otomatik Kayıt &bull; Mükemmel Zıplama</p>
+    <div class="menu-btns">
+      <button id="continue-game" class="primary-btn" style="display:none;">KALDIĞIN YERDEN DEVAM ET</button>
+      <button id="start-game" class="primary-btn">YENİ OYUN BAŞLAT</button>
+    </div>
+    <div id="error-msg"></div>
   </div>
 
-  <div id="layout">
+  <div id="app">
     <div class="dpad">
       <div></div>
       <div class="btn" data-key="UP">&#9650;</div>
@@ -87,20 +124,26 @@
     <div id="screen-wrap">
       <canvas id="nes-canvas" width="256" height="240"></canvas>
       <div class="top-bar">
-        <div class="pill-btn" data-key="SELECT">SELECT</div>
-        <div class="pill-btn" data-key="START">START</div>
+        <button class="pill-btn" data-key="SELECT">SELECT</button>
+        <button class="pill-btn" data-key="START">START</button>
+        <button class="pill-btn" id="mute-btn">SES: AÇIK</button>
       </div>
     </div>
 
-    <div class="ab-wrap">
-      <div class="round-btn" data-key="B">B</div>
-      <div class="round-btn" data-key="A">A</div>
+    <div class="right-controls">
+      <button class="super-jump-btn" id="perfect-jump">&#9733; SÜPER ZIPLAMA</button>
+      <div class="ab-wrap">
+        <div class="round-btn" data-key="B">B</div>
+        <div class="round-btn" data-key="A">A</div>
+      </div>
     </div>
   </div>
 
   <script src="jsnes.min.js"></script>
   <script src="rom.js"></script>
   <script>
+    const ROM_BASE64 = window.ROM_BASE64;
+    const SAVE_KEY = "smb_mod_autosave_v1";
     const canvas = document.getElementById("nes-canvas");
     const ctx = canvas.getContext("2d");
     const imageData = ctx.createImageData(256, 240);
@@ -108,7 +151,15 @@
     const buf8 = new Uint8ClampedArray(buf);
     const buf32 = new Uint32Array(buf);
 
+    let nes = null;
+    let frameTimer = null;
     let audioCtx = null;
+    let isMuted = false;
+    let safeCheckpoint = null;
+    let frameCount = 0;
+    let superJumpHeld = false;
+    let superJumpCooldown = 0;
+
     const AUDIO_BUFFERING = 512;
     const SAMPLE_COUNT = 4 * 1024;
     const SAMPLE_MASK = SAMPLE_COUNT - 1;
@@ -117,20 +168,30 @@
     let audioWriteCursor = 0;
     let audioReadCursor = 0;
 
-    const nes = new jsnes.NES({
-      onFrame: function(framebuffer_24) {
-        for (let i = 0; i < 256 * 240; i++) {
-          buf32[i] = 0xFF000000 | framebuffer_24[i];
-        }
-        imageData.data.set(buf8);
-        ctx.putImageData(imageData, 0, 0);
-      },
-      onAudioSample: function(left, right) {
-        audioSamplesL[audioWriteCursor] = left;
-        audioSamplesR[audioWriteCursor] = right;
-        audioWriteCursor = (audioWriteCursor + 1) & SAMPLE_MASK;
+    function hasSavedGame() {
+      try {
+        return !!localStorage.getItem(SAVE_KEY);
+      } catch (e) {
+        return false;
       }
-    });
+    }
+
+    function saveProgress() {
+      if (!nes) return;
+      try {
+        const mem = nes.cpu.mem;
+        if (mem[0x0770] === 1 && mem[0x000E] === 8 && mem[0x00B5] === 1) {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(nes.toJSON()));
+        }
+      } catch (e) {}
+    }
+
+    if (hasSavedGame()) {
+      const contBtn = document.getElementById("continue-game");
+      const startBtn = document.getElementById("start-game");
+      contBtn.style.display = "block";
+      startBtn.className = "secondary-btn";
+    }
 
     function initAudio() {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -141,12 +202,14 @@
         const dstL = e.outputBuffer.getChannelData(0);
         const dstR = e.outputBuffer.getChannelData(1);
         for (let i = 0; i < AUDIO_BUFFERING; i++) {
-          if (audioReadCursor === audioWriteCursor) {
+          if (audioReadCursor === audioWriteCursor || isMuted) {
             dstL[i] = 0;
             dstR[i] = 0;
           } else {
             dstL[i] = audioSamplesL[audioReadCursor];
             dstR[i] = audioSamplesR[audioReadCursor];
+          }
+          if (audioReadCursor !== audioWriteCursor) {
             audioReadCursor = (audioReadCursor + 1) & SAMPLE_MASK;
           }
         }
@@ -154,47 +217,187 @@
       scriptNode.connect(audioCtx.destination);
     }
 
-    function decodeBase64ToBinaryString(b64) {
-      return atob(b64);
+    document.getElementById("mute-btn").addEventListener("click", function() {
+      isMuted = !isMuted;
+      this.textContent = isMuted ? "SES: KAPALI" : "SES: AÇIK";
+    });
+
+    function triggerPerfectJump() {
+      if (!nes) return;
+      const mem = nes.cpu.mem;
+      if (mem[0x0770] === 1 && mem[0x000E] === 8) {
+        mem[0x001D] = 1;
+        mem[0x009F] = 0xFC;
+        mem[0x0433] = 0;
+        mem[0x0782] = 0x18;
+      }
     }
 
-    const KEY_MAP = {
-      A: jsnes.Controller.BUTTON_A,
-      B: jsnes.Controller.BUTTON_B,
-      SELECT: jsnes.Controller.BUTTON_SELECT,
-      START: jsnes.Controller.BUTTON_START,
-      UP: jsnes.Controller.BUTTON_UP,
-      DOWN: jsnes.Controller.BUTTON_DOWN,
-      LEFT: jsnes.Controller.BUTTON_LEFT,
-      RIGHT: jsnes.Controller.BUTTON_RIGHT
-    };
-
-    document.querySelectorAll("[data-key]").forEach(el => {
-      const btn = KEY_MAP[el.dataset.key];
-      const press = (e) => {
-        e.preventDefault();
-        el.classList.add("active");
-        nes.buttonDown(1, btn);
-      };
-      const release = (e) => {
-        e.preventDefault();
-        el.classList.remove("active");
-        nes.buttonUp(1, btn);
-      };
-      el.addEventListener("touchstart", press, { passive: false });
-      el.addEventListener("touchend", release, { passive: false });
-      el.addEventListener("touchcancel", release, { passive: false });
-      el.addEventListener("mousedown", press);
-      el.addEventListener("mouseup", release);
-      el.addEventListener("mouseleave", release);
-    });
-
-    document.getElementById("start-game").addEventListener("click", () => {
+    function startGame(loadSaved) {
+      const errEl = document.getElementById("error-msg");
+      if (typeof jsnes === "undefined") {
+        errEl.style.display = "block";
+        errEl.textContent = "Oyun motoru yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.";
+        return;
+      }
       document.getElementById("overlay").style.display = "none";
       initAudio();
-      nes.loadROM(decodeBase64ToBinaryString(window.ROM_BASE64));
-      setInterval(() => nes.frame(), 1000 / 60);
-    });
+
+      nes = new jsnes.NES({
+        onFrame: function(framebuffer_24) {
+          for (let i = 0; i < 256 * 240; i++) {
+            buf32[i] = 0xFF000000 | framebuffer_24[i];
+          }
+          imageData.data.set(buf8);
+          ctx.putImageData(imageData, 0, 0);
+        },
+        onAudioSample: function(left, right) {
+          audioSamplesL[audioWriteCursor] = left;
+          audioSamplesR[audioWriteCursor] = right;
+          audioWriteCursor = (audioWriteCursor + 1) & SAMPLE_MASK;
+        }
+      });
+
+      nes.loadROM(atob(ROM_BASE64));
+
+      if (loadSaved) {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (raw) {
+            nes.fromJSON(JSON.parse(raw));
+          }
+        } catch (e) {}
+      }
+
+      const KEY_MAP = {
+        A: jsnes.Controller.BUTTON_A,
+        B: jsnes.Controller.BUTTON_B,
+        SELECT: jsnes.Controller.BUTTON_SELECT,
+        START: jsnes.Controller.BUTTON_START,
+        UP: jsnes.Controller.BUTTON_UP,
+        DOWN: jsnes.Controller.BUTTON_DOWN,
+        LEFT: jsnes.Controller.BUTTON_LEFT,
+        RIGHT: jsnes.Controller.BUTTON_RIGHT
+      };
+
+      document.querySelectorAll("[data-key]").forEach(el => {
+        const btn = KEY_MAP[el.dataset.key];
+        const press = (e) => {
+          e.preventDefault();
+          el.classList.add("active");
+          nes.buttonDown(1, btn);
+        };
+        const release = (e) => {
+          e.preventDefault();
+          el.classList.remove("active");
+          nes.buttonUp(1, btn);
+        };
+        el.addEventListener("touchstart", press, { passive: false });
+        el.addEventListener("touchend", release, { passive: false });
+        el.addEventListener("touchcancel", release, { passive: false });
+        el.addEventListener("mousedown", press);
+        el.addEventListener("mouseup", release);
+        el.addEventListener("mouseleave", release);
+      });
+
+      const pjBtn = document.getElementById("perfect-jump");
+      const pjStart = (e) => {
+        e.preventDefault();
+        pjBtn.classList.add("active");
+        superJumpHeld = true;
+        superJumpCooldown = 0;
+        triggerPerfectJump();
+      };
+      const pjEnd = (e) => {
+        e.preventDefault();
+        pjBtn.classList.remove("active");
+        superJumpHeld = false;
+      };
+      pjBtn.addEventListener("touchstart", pjStart, { passive: false });
+      pjBtn.addEventListener("touchend", pjEnd, { passive: false });
+      pjBtn.addEventListener("touchcancel", pjEnd, { passive: false });
+      pjBtn.addEventListener("mousedown", pjStart);
+      pjBtn.addEventListener("mouseup", pjEnd);
+      pjBtn.addEventListener("mouseleave", pjEnd);
+
+      const KB_MAP = {
+        ArrowUp: jsnes.Controller.BUTTON_UP,
+        ArrowDown: jsnes.Controller.BUTTON_DOWN,
+        ArrowLeft: jsnes.Controller.BUTTON_LEFT,
+        ArrowRight: jsnes.Controller.BUTTON_RIGHT,
+        KeyW: jsnes.Controller.BUTTON_UP,
+        KeyS: jsnes.Controller.BUTTON_DOWN,
+        KeyA: jsnes.Controller.BUTTON_LEFT,
+        KeyD: jsnes.Controller.BUTTON_RIGHT,
+        KeyX: jsnes.Controller.BUTTON_A,
+        KeyZ: jsnes.Controller.BUTTON_B,
+        Enter: jsnes.Controller.BUTTON_START,
+        ShiftRight: jsnes.Controller.BUTTON_SELECT,
+        ShiftLeft: jsnes.Controller.BUTTON_SELECT
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          superJumpHeld = true;
+          triggerPerfectJump();
+          return;
+        }
+        if (KB_MAP[e.code] !== undefined) {
+          e.preventDefault();
+          nes.buttonDown(1, KB_MAP[e.code]);
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          superJumpHeld = false;
+          return;
+        }
+        if (KB_MAP[e.code] !== undefined) {
+          e.preventDefault();
+          nes.buttonUp(1, KB_MAP[e.code]);
+        }
+      });
+
+      window.addEventListener("pagehide", saveProgress);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) saveProgress();
+      });
+
+      if (frameTimer) clearInterval(frameTimer);
+      frameTimer = setInterval(() => {
+        const mem = nes.cpu.mem;
+        if (mem[0x0770] === 1) {
+          if (mem[0x075A] < 90) mem[0x075A] = 99;
+          // Save safe ground checkpoint every ~45 frames
+          if (frameCount % 45 === 0 && mem[0x000E] === 8 && mem[0x001D] === 0 && mem[0x00B5] === 1 && mem[0x00CE] < 192) {
+            safeCheckpoint = nes.toJSON();
+          }
+          // If Mario falls into a pit or starts dying, restore right where he was!
+          if ((mem[0x00B5] > 1 || mem[0x000E] === 11 || mem[0x000E] === 6) && safeCheckpoint) {
+            nes.fromJSON(safeCheckpoint);
+          }
+          // Smooth hold-to-fly / perfect jump
+          if (superJumpHeld) {
+            if (superJumpCooldown <= 0) {
+              triggerPerfectJump();
+              superJumpCooldown = 10;
+            } else {
+              superJumpCooldown--;
+            }
+          }
+        }
+        if (frameCount % 120 === 0) {
+          saveProgress();
+        }
+        frameCount++;
+        nes.frame();
+      }, 1000 / 60);
+    }
+
+    document.getElementById("continue-game").addEventListener("click", () => startGame(true));
+    document.getElementById("start-game").addEventListener("click", () => startGame(false));
   </script>
 </body>
 </html>
