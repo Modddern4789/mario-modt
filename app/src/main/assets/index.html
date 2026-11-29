@@ -143,7 +143,7 @@
   <script src="rom.js"></script>
   <script>
     const ROM_BASE64 = window.ROM_BASE64;
-    const SAVE_KEY = "smb_mod_autosave_v1";
+    const SAVE_KEY = "smb_mod_autosave_v2";
     const canvas = document.getElementById("nes-canvas");
     const ctx = canvas.getContext("2d");
     const imageData = ctx.createImageData(256, 240);
@@ -156,6 +156,7 @@
     let audioCtx = null;
     let isMuted = false;
     let lastSafe = null;
+    let lastLevelKey = -1;
     let frameCount = 0;
     let superJumpHeld = false;
     let superJumpCooldown = 0;
@@ -370,28 +371,33 @@
         const mem = nes.cpu.mem;
         if (mem[0x0770] === 1) {
           if (mem[0x075A] < 90) mem[0x075A] = 99;
-          // Record exact last safe ground position every frame
-          if (mem[0x000E] === 8 && mem[0x001D] === 0 && mem[0x00B5] === 1 && mem[0x00CE] < 200) {
-            lastSafe = {
-              page: mem[0x006D],
-              x: mem[0x0086],
-              y: mem[0x00CE]
-            };
+          const levelKey = mem[0x075F] * 10 + mem[0x075C];
+          if (levelKey !== lastLevelKey) {
+            lastLevelKey = levelKey;
+            lastSafe = null;
           }
-          // Rescue immediately before pit death triggers!
-          if ((mem[0x00B5] === 1 && mem[0x00CE] >= 224) || mem[0x00B5] >= 2) {
-            mem[0x00B5] = 1;
-            mem[0x009F] = 0;
-            mem[0x0057] = 0;
-            mem[0x001D] = 0;
-            mem[0x000E] = 8;
-            const screenLeft = mem[0x071A] * 256 + mem[0x071C];
-            if (lastSafe && (lastSafe.page * 256 + lastSafe.x) >= screenLeft + 8) {
-              mem[0x006D] = lastSafe.page;
-              mem[0x0086] = lastSafe.x;
-              mem[0x00CE] = lastSafe.y;
-            } else {
-              mem[0x00CE] = 64;
+          // Only track & rescue during active gameplay (0x000E === 8), never during level transitions or cutscenes!
+          if (mem[0x000E] === 8) {
+            if (mem[0x001D] === 0 && mem[0x00B5] === 1 && mem[0x00CE] < 200) {
+              lastSafe = {
+                page: mem[0x006D],
+                x: mem[0x0086],
+                y: mem[0x00CE]
+              };
+            }
+            if ((mem[0x00B5] === 1 && mem[0x00CE] >= 224) || mem[0x00B5] >= 2) {
+              mem[0x00B5] = 1;
+              mem[0x009F] = 0;
+              mem[0x0057] = 0;
+              mem[0x001D] = 0;
+              const screenLeft = mem[0x071A] * 256 + mem[0x071C];
+              if (lastSafe && (lastSafe.page * 256 + lastSafe.x) >= screenLeft + 8) {
+                mem[0x006D] = lastSafe.page;
+                mem[0x0086] = lastSafe.x;
+                mem[0x00CE] = lastSafe.y;
+              } else {
+                mem[0x00CE] = 64;
+              }
             }
           }
           // Smooth hold-to-fly / perfect jump
