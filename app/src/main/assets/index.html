@@ -155,7 +155,7 @@
     let frameTimer = null;
     let audioCtx = null;
     let isMuted = false;
-    let safeCheckpoint = null;
+    let lastSafe = null;
     let frameCount = 0;
     let superJumpHeld = false;
     let superJumpCooldown = 0;
@@ -370,13 +370,29 @@
         const mem = nes.cpu.mem;
         if (mem[0x0770] === 1) {
           if (mem[0x075A] < 90) mem[0x075A] = 99;
-          // Save safe ground checkpoint every ~45 frames
-          if (frameCount % 45 === 0 && mem[0x000E] === 8 && mem[0x001D] === 0 && mem[0x00B5] === 1 && mem[0x00CE] < 192) {
-            safeCheckpoint = nes.toJSON();
+          // Record exact last safe ground position every frame
+          if (mem[0x000E] === 8 && mem[0x001D] === 0 && mem[0x00B5] === 1 && mem[0x00CE] < 200) {
+            lastSafe = {
+              page: mem[0x006D],
+              x: mem[0x0086],
+              y: mem[0x00CE]
+            };
           }
-          // If Mario falls into a pit or starts dying, restore right where he was!
-          if ((mem[0x00B5] > 1 || mem[0x000E] === 11 || mem[0x000E] === 6) && safeCheckpoint) {
-            nes.fromJSON(safeCheckpoint);
+          // Rescue immediately before pit death triggers!
+          if ((mem[0x00B5] === 1 && mem[0x00CE] >= 224) || mem[0x00B5] >= 2) {
+            mem[0x00B5] = 1;
+            mem[0x009F] = 0;
+            mem[0x0057] = 0;
+            mem[0x001D] = 0;
+            mem[0x000E] = 8;
+            const screenLeft = mem[0x071A] * 256 + mem[0x071C];
+            if (lastSafe && (lastSafe.page * 256 + lastSafe.x) >= screenLeft + 8) {
+              mem[0x006D] = lastSafe.page;
+              mem[0x0086] = lastSafe.x;
+              mem[0x00CE] = lastSafe.y;
+            } else {
+              mem[0x00CE] = 64;
+            }
           }
           // Smooth hold-to-fly / perfect jump
           if (superJumpHeld) {
